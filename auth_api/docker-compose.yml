@@ -1,0 +1,131 @@
+version: "3.8"
+
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+    container_name: elasticsearch
+    environment:
+      - discovery.type=single-node
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+      - ELASTIC_PASSWORD=changeme
+      - xpack.security.enabled=true
+      - xpack.security.authc.api_key.enabled=true
+      - xpack.security.http.ssl.enabled=true
+      - xpack.security.http.ssl.keystore.path=certs/elastic-stack-ca.p12
+      - xpack.security.http.ssl.keystore.password=admin
+      - xpack.security.http.ssl.truststore.path=certs/elastic-stack-ca.p12
+      - xpack.security.http.ssl.truststore.password=admin
+      - xpack.security.transport.ssl.enabled=true
+      - xpack.security.transport.ssl.verification_mode=certificate
+      - xpack.security.transport.ssl.keystore.path=certs/elastic-stack-ca.p12
+      - xpack.security.transport.ssl.keystore.password=admin
+      - xpack.security.transport.ssl.truststore.path=certs/elastic-stack-ca.p12
+      - xpack.security.transport.ssl.truststore.password=admin
+    ports:
+      - "9200:9200"
+    volumes:
+      - ./certs:/usr/share/elasticsearch/config/certs
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    networks:
+      - app-network
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "curl",
+          "-s",
+          "-f",
+          "-k",
+          "https://localhost:9200/_cluster/health?pretty",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+    restart: unless-stopped
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.11.0
+    container_name: kibana
+    environment:
+      - SERVER_SSL_ENABLED=true
+      - SERVER_SSL_KEYSTORE_PATH=/usr/share/kibana/config/certs/elastic-stack-ca.p12
+      - SERVER_SSL_KEYSTORE_PASSWORD=admin
+      - SERVER_SSL_TRUSTSTORE_PATH=/usr/share/kibana/config/certs/elastic-stack-ca.p12
+      - SERVER_SSL_TRUSTSTORE_PASSWORD=admin
+      - ELASTICSEARCH_HOSTS=https://elasticsearch:9200
+      - ELASTICSEARCH_SERVICE_ACCOUNT_TOKEN=AAEAAWVsYXN0aWMva2liYW5hL2tpYmFuYS10b2tlbjpHUDdzVWZMMFFtS1d2TUlvOFM2cGFR
+      - XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY=a1b2c3d4e5f678901234567890123456
+      - NODE_OPTIONS=--openssl-legacy-provider=false
+      - ELASTICSEARCH_SSL_VERIFICATION_MODE=certificate
+      - ELASTICSEARCH_SSL_CERTIFICATEAUTHORITIES=/usr/share/kibana/config/certs/elastic-stack-ca.p12
+    ports:
+      - "5601:5601"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - app-network
+    volumes:
+      - ./certs:/usr/share/kibana/config/certs
+    healthcheck:
+      test:
+        ["CMD", "curl", "-s", "-f", "-k", "https://localhost:5601/api/status"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+    restart: unless-stopped
+
+  fleet-server:
+    image: docker.elastic.co/beats/elastic-agent:8.11.0
+    container_name: fleet-server
+    volumes:
+      - ./certs:/usr/share/elastic-agent/config/certs
+    environment:
+      - FLEET_SERVER_ENABLE=1
+      - FLEET_SERVER_INSECURE_HTTP=0
+      - FLEET_SERVER_ELASTICSEARCH_HOST=https://elasticsearch:9200
+      - FLEET_SERVER_SERVICE_TOKEN=AAEAAWVsYXN0aWMvZmxlZXQtc2VydmVyL2ZsZWV0Old5NER3SW1tUWh5QnNGLVgwN1c0TlE
+      - FLEET_SERVER_POLICY_ID=fleet-server-policy
+      - KIBANA_HOST=https://kibana:5601
+      - ELASTICSEARCH_SSL_CERTIFICATEAUTHORITIES=/usr/share/elastic-agent/config/certs/elastic-stack-ca.p12
+      - ELASTICSEARCH_SSL_TRUSTSTORE_PATH=/usr/share/elastic-agent/config/certs/elastic-stack-ca.p12
+      - ELASTICSEARCH_SSL_TRUSTSTORE_PASSWORD=admin
+      - KIBANA_FLEET_SETUP=1
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+      kibana:
+        condition: service_healthy
+    ports:
+      - "8220:8220"
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "-k", "https://localhost:8220/api/status"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+    restart: unless-stopped
+
+  # Other services (logstash, apm-server, grafana, postgres, redis) remain the same
+  # but ensure their certificate paths are also corrected similarly
+
+volumes:
+  elasticsearch_data:
+  grafana_data:
+  postgres_data:
+  redis_data:
+
+networks:
+  app-network:
+    driver: bridge

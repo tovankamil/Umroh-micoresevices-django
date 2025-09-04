@@ -1,0 +1,50 @@
+#menjalakan virtual 
+ venv\Scripts\activate
+#install 
+#install pip install elasticsearch python-json-logger
+
+# Jalankan semua test
+python manage.py test
+
+# Jalankan test untuk app tertentu
+python manage.py test accounts.tests
+
+# Jalankan test class tertentu
+python manage.py test accounts.tests.test_models.CustomUserModelTest
+
+# Dengan verbosity detail
+python manage.py test --verbosity=2
+
+#cara mendapatkan key kibanba
+ docker-compose up -d auth_api-elasticsearch-1
+ docker exec -it auth_api-elasticsearch-1 bash
+ bin/elasticsearch-service-tokens create elastic/kibana default
+
+ #install apt-get update && apt-get install -y nano
+
+ docker compose exec elasticsearch bin/elasticsearch-service-tokens create elastic/fleet-server fleet
+ docker compose exec elasticsearch  bin/elasticsearch-service-tokens create elastic/kibana kibana-token
+
+
+ #reset password kibana masuk kedalam file kibana.yml 
+ "#
+# ** THIS IS AN AUTO-GENERATED FILE **
+#
+
+# Default Kibana configuration for docker target
+server.host: "0.0.0.0"
+server.shutdownTimeout: "5s"
+elasticsearch.hosts: [ "http://elasticsearch:9200" ]
+monitoring.ui.container.elasticsearch.enabled: true
+elasticsearch.username: "kibana_system"
+elasticsearch.password: "*BjHfM_O4fNK+igGNonB""
+
+untuk mendapatkan elasticsearch.password:
+ docker compose exec elasticsearch bin/elasticsearch-reset-password --username kibana_system
+
+#create ca elasticsearch
+ docker compose exec elasticsearch bin/elasticsearch-certutil ca
+
+#buat file cert.yml lalu copy ke folder tmp elasticsearch container
+  docker compose cp certs.yml elasticsearch:/tmp/certs.yml
+  docker compose exec elasticsearch bin/elasticsearch-certutil cert --in /tmp/certs.yml --ca elastic-stack-ca.p12 --out certificates.p12

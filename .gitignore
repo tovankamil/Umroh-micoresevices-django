@@ -1,0 +1,76 @@
+# Django
+*.log
+*.pot
+*.pyc
+__pycache__/
+db.sqlite3
+media/
+env/
+.venv/
+.env
+.env.local
+.env.production
+staticfiles/
+
+# Backup files
+*.bak
+*.backup
+
+# OS-generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Coverage reports
+.coverage
+htmlcov/
+coverage.xml
+
+# Virtual environment
+venv/
+ENV/
+
+# pip
+pip-delete-this-directory.txt
+pip-selfcheck.json
+
+# PyInstaller
+build/
+dist/
+*.spec
+
+# Celery
+celerybeat-schedule
+
+# C extensions
+*.so
+
+# PyCharm
+.idea/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Database migrations (optional: uncomment if you don't want to include migrations)
+# */migrations/*.py
+# !*/migrations/__init__.py
